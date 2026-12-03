@@ -96,7 +96,7 @@ if (showTextBox) {
   textSize(18);
   textFont("monospace");
   textAlign(LEFT, TOP);
-  text("The first entry. The author wrote it himself. He describes these repetitive relies he found on X and attributes it to bots. ", 640, 400, 310, 160);
+  text("The first entry. The author wrote it himself. He describes these repetitive replies he found on X and attributes it to bots. ", 640, 400, 310, 160);
 }
 }
 //mouse presse()
