@@ -2,9 +2,13 @@
 // TOO MANY VARIABLES HELP
 let pos = 200;
 let scene = 0;
+let decayMusic;
+let musicStarted = false;
+let currentMusicTarget = -1;
 let homeIcon;
 let authorImage;
 let aureliusImage;
+let aureliusVoice;
 let presidentImage;
 let aiLogoImage;
 let newsScroll = 0;
@@ -29,6 +33,7 @@ let talk1Image;
 let talk2Image;
 let lookLeftImage;
 let lookRightImage;
+let aureliusTransformed = false;
 let transform1Image;
 let transform2Image;
 let monsterBaseImage;
@@ -41,10 +46,10 @@ let aurelius;
 
 //ai dialogues
 let entryDialogues = [
-  "This is the first entry on the entry. The author was fired from his job and is taking it pretty hard. Did you know Aurelius AI recently expanded into the media sector? We'll be putting out all of your favorite TV shows very soon!",
+  "This is the first entry on this page. The author was fired from his job and is taking it pretty hard. [AD] Did you know Aurelius AI recently expanded into the media sector? We'll be putting out all of your favorite TV shows very soon!",
   "The author describes repetitive replies he found on a social media site and attributes them to bots. A bit presumptuous, if you ask me. Humans can make mistakes, too.",
   "Seems like this one is talking about me! My system analysis of the website tells me that on this date, we recieved approximately 47 emails from viewers of this site. To those fans, remember that Aurelius AI is suited for all your daily needs! Install today!",
-  "The image depicts Nailong, or milk dragon, a digital IP created in Shenzhen, China, by Xie Cheng-en and his team. It seems like the author has taken a liking to the character. Aurelius AI has it's own mascot--me! You can buy your own Aurelius AI merch at our flagship store.",
+  "The image depicts Nailong, or milk dragon, a digital IP created in Shenzhen, China, by Xie Cheng-en and his team. It seems like the author has taken a liking to the character. [AD] Aurelius AI has it's own mascot--me! You can buy your own Aurelius AI merch at our flagship store.",
   "This entry talks showcases the author's opinions on the recent allegations regarding President Stillson and further documents repetitive bot replies. All alleged.",
   "The author talks about being fooled by an AI-generated video here. Only about 39% to 63% of web traffic comes from bots, according to 2026 statistics. The author is a bit dramatic.",
   "The image seems to show an advertising venture by the company STDecaux that aimed to bring AI-generated landscapes to large LED screens across metro stations, particularly in Shanghai. Who knew?",
@@ -55,6 +60,7 @@ let entryDialogues = [
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
+  aureliusVoice = new p5.Speech();
 
   //make object
   aurelius = new Aurelius();
@@ -74,8 +80,26 @@ function setup() {
   loadAureliusCorrImage();
   loadPresidentCorrImage();
   loadAIImages();
+  loadBackgroundMusic();
 }
 
+//music
+function loadBackgroundMusic() {
+  return new Promise((resolve, reject) => {
+    loadSound(
+      "final-assets/liminal.wav",
+      (sound) => {
+        decayMusic = sound;
+        console.log("Background music loaded!");
+        resolve(sound);
+      },
+      (error) => {
+        console.error("Could not load background music:", error);
+        reject(error);
+      }
+    );
+  });
+}
 //load images p2
 function loadHomeIcon() {
   return new Promise((resolve, reject) => {
@@ -235,7 +259,7 @@ function loadEntryImages() {
     "final-assets/nailong.jpeg",
     "final-assets/screenshot2.jpeg",
     "final-assets/raccoon.png",
-    "final-assets/placeholder.jpg",
+    "final-assets/subway.jpeg",
     null,
     "final-assets/nailongai.jpg",
     null,
@@ -258,6 +282,16 @@ function loadEntryImages() {
     console.log("Entry images loaded!");
   });
 }
+
+function speakAurelius(text) {
+  if (aureliusTransformed) {
+    aureliusVoice.setVoice('Daniel');
+  } else {
+    aureliusVoice.setVoice('Google US English');
+  }
+  aureliusVoice.speak(text);
+}
+
 //class
 class Aurelius {
   constructor() {
@@ -328,8 +362,9 @@ class Aurelius {
         currentImage = transform1Image;}
       else if (elapsed < 5400) {
         currentImage = transform2Image;}
-      else {
-        currentImage = monsterBaseImage;}
+     if (!aureliusTransformed) {
+    aureliusTransformed = true;
+    aureliusVoice.cancel();}
       //monster talk
       if (elapsed >= 5400 && showTextbox) {
         if (talking === 0) {
@@ -411,7 +446,148 @@ function draw() {
   else if (scene === 9) {
     newsPage(true);
   }
-  drawSanityBar();
+   drawSanityBar();
+  drawAtmosphere();
+  updateMusic();
+}
+
+//background details
+function drawAtmosphere() {
+  let level = "mild";
+  //Choose distortion intensity based on the current scene
+  if (scene === 4 || scene === 7) {
+    level = "none"; //high sanity ending: completely clean
+  }
+  else if (scene === 5) {
+    level = "medium"; //medium sanity ending
+  }
+  else if (scene === 6 || scene === 8 || scene === 9) {
+    level = "strong"; //low sanity ending and corrupted pages
+  }
+  if (level === "none") return;
+  let scanAlpha;
+  let glitchChance;
+  let messageInterval;
+  let messageDuration;
+  let messageAlpha;
+  if (level === "mild") {
+    scanAlpha = 10;
+    glitchChance = 180;
+    messageInterval = 22000;
+    messageDuration = 1200;
+    messageAlpha = 45;
+  }
+  else if (level === "medium") {
+    scanAlpha = 20;
+    glitchChance = 100;
+    messageInterval = 13000;
+    messageDuration = 1800;
+    messageAlpha = 110;
+  }
+  else {
+    scanAlpha = 35;
+    glitchChance = 45;
+    messageInterval = 6000;
+    messageDuration = 2600;
+    messageAlpha = 230;
+  }
+  push();
+  //scan line
+  stroke(255, scanAlpha);
+  strokeWeight(1);
+  for (let y = 0; y < height; y += 5) {
+    line(0, y, width, y);
+  }
+  //glitch 1
+  if (frameCount % glitchChance < 2) {
+    noStroke();
+    let glitchY = random(height);
+    let glitchH = random(3, 15);
+    fill(204, 0, 0, level === "strong" ? 75 : 30);
+    rect(0, glitchY, width, glitchH);
+//glitch 2
+    fill(255, 255, 255, level === "strong" ? 35 : 12);
+    rect(0, glitchY + 12, width, 2);
+  }
+//flashes
+  let flashInterval = level === "strong" ? 240 :
+                      level === "medium" ? 600 : 1000;
+
+  if (frameCount % flashInterval < 2) {
+    noStroke();
+    fill(204, 0, 0, level === "strong" ? 25 : 8);
+    rect(0, 0, width, height);
+  }
+//vignette
+noStroke();
+  let edgeAlpha = level === "strong" ? 75 :
+level === "medium" ? 35 : 15;
+  fill(0, edgeAlpha);
+  rect(0, 0, 25, height);
+  rect(width - 25, 0, 25, height);
+  rect(0, 0, width, 15);
+  rect(0, height - 15, width, 15);
+  //flavor text
+  let messages = [
+    "WHY ARE YOU STILL HERE?",
+    "THERE IS NOTHING LEFT TO ARCHIVE.",
+    "YOU CAN TRUST ME.",
+    "THE AUTHOR IS NO LONGER AVAILABLE.",
+    "THANK YOU FOR USING AURELIUS AI.",
+    "WE MISSED YOU."
+  ];
+  let messageX = [
+    0.12, 0.55, 0.30, 0.65, 0.08, 0.48
+  ];
+  let messageY = [
+    0.25, 0.65, 0.82, 0.35, 0.48, 0.18
+  ];
+  let currentTime = millis();
+  let messageCycle = floor(currentTime / messageInterval);
+  let messageTime = currentTime % messageInterval;
+  if (messageTime < messageDuration) {
+    let messageIndex = messageCycle % messages.length;
+    let shakeX = level === "strong" ? sin(frameCount * 1.7) * 3 : 0;
+    let shakeY = level === "strong" ? cos(frameCount * 2) * 2 : 0;
+    textFont("Courier New");
+    textStyle("bold");
+    textSize(level === "strong" ? 18 : 14);
+    textAlign(LEFT, CENTER);
+    fill(204, 0, 0, messageAlpha);
+    noStroke();
+    text(
+      messages[messageIndex],
+      width * messageX[messageIndex] + shakeX,
+      height * messageY[messageIndex] + shakeY
+    );
+  }
+  pop();
+}
+//background music volume system
+function updateMusic() {
+  if (!musicStarted || !decayMusic) return;
+  let targetVolume = 0.06;
+  if (
+    scene === 0 ||
+    scene === 1 ||
+    scene === 2 ||
+    scene === 3
+  ) {
+    targetVolume = 0.06;
+  }
+  else if (scene === 4 || scene === 7) {
+    targetVolume = 0.0;
+  }
+  else if (scene === 5) {
+    targetVolume = 0.25;
+  }
+  else if (scene === 6 || scene === 8 || scene === 9) {
+    targetVolume = 0.45;
+  }
+  if (targetVolume !== currentMusicTarget) {
+    decayMusic.amp(targetVolume, 2);
+    currentMusicTarget = targetVolume;
+  }
 }
 
 //title page
@@ -450,7 +626,8 @@ function titlePage() {
 //afterending title page
 function endingHomePage(endingType) {
   let centering = windowWidth - 100;
-  
+  let disabledColor = color(90, 90, 90);
+
   push();
   translate(0, endingScroll);
   fill(204, 0, 0);
@@ -459,65 +636,108 @@ function endingHomePage(endingType) {
   textStyle("bold");
   textFont("Courier New");
   textAlign(CENTER, CENTER);
-  text("We Are Alone", windowWidth / 2, pos);
+  if (endingType === "low") {
+    text("You Are Alone", windowWidth / 2, pos);
+  }
+  else if (endingType === "high") {
+    text("We Aren't Alone", windowWidth / 2, pos);
+  }
+  else {
+    text("We Are Alone", windowWidth / 2, pos);
+  }
   line(windowWidth - centering, pos + 50, centering, pos + 50);
+
   textSize(30);
   textStyle("normal");
+  //about button
   if (endingType === "low") {
     if (dist(mouseX, mouseY, windowWidth - centering, pos + 100) < 65) {
       fill(255);
     } else {
       fill(204, 0, 0);
     }
-    text("About (new!)", windowWidth - centering, pos + 100);
   } else {
-    fill(204, 0, 0);
-    text("About", windowWidth - centering, pos + 100);
+    fill(disabledColor);
   }
+  text(
+    endingType === "low" ? "About (new!)" : "About",
+    windowWidth - centering,
+    pos + 100
+  );
+  //news button
   if (endingType === "low") {
     if (dist(mouseX, mouseY, windowWidth / 2, pos + 100) < 65) {
       fill(255);
     } else {
       fill(204, 0, 0);
     }
-    text("News (new!)", windowWidth / 2, pos + 100);
   } else {
-    fill(204, 0, 0);
-    text("News", windowWidth / 2, pos + 100);
+    fill(disabledColor);
   }
+  text(
+    endingType === "low" ? "News (new!)" : "News",
+    windowWidth / 2,
+    pos + 100
+  );
+  //entries button
   if (endingType === "high") {
     if (dist(mouseX, mouseY, centering, pos + 100) < 65) {
       fill(255);
     } else {
       fill(204, 0, 0);
     }
-    text("Entries (new!)", centering, pos + 100);
   } else {
-    fill(204, 0, 0);
-    text("Entries", centering, pos + 100);
+    fill(disabledColor);
   }
+  text(
+    endingType === "high" ? "Entries (new!)" : "Entries",
+    centering,
+    pos + 100
+  );
   pop();
-//flavor text
+
+  //flavor text
   textAlign(CENTER, CENTER);
   textStyle("normal");
-  textSize(18);
-  fill(255);
   noStroke();
   if (endingType === "high") {
+    fill(255);
+    textSize(18);
     text(
-      "You remember what the internet used to be.",
+      "You remember what the internet used to be. Refresh to play again?",
       windowWidth / 2,
       height - 80
     );
   }
   else if (endingType === "medium") {
-    text("You kept your sanity. That's about it.", windowWidth / 2, height - 80);
-  }
-  else if (endingType === "low") {
+    fill(255);
+    textSize(18);
     text(
-      "AI psychosis. You cannot tell what is human anymore.",
+      "You kept your sanity. That's about it. Refresh to play again?",
       windowWidth / 2,
       height - 80
+    );
+  }
+  else if (endingType === "low") {
+    //shaking AI psychosis text
+    let shakeX = sin(frameCount * 1.8) * 5;
+    let shakeY = cos(frameCount * 2.2) * 4;
+    fill(204, 0, 0);
+    textStyle("bold");
+    textSize(32);
+    text(
+      "AI PSYCHOSIS",
+      windowWidth / 2 + shakeX,
+      height - 100 + shakeY
+    );
+    //smaller subtitle underneath
+    fill(255);
+    textStyle("normal");
+    textSize(16);
+    text(
+      "You cannot tell what is human anymore. Refresh to play again?",
+      windowWidth / 2,
+      height - 45
     );
   }
 }
@@ -1034,10 +1254,13 @@ function checkEntryTitleClick() {
           sanity + "%"
         );
       }
-      activeEntry = i;
-      dialogueText = entryDialogues[i];
-      showTextbox = true;
-      break;
+ if (aiAssistantActive) {
+  activeEntry = i;
+  dialogueText = entryDialogues[i];
+  showTextbox = true;
+  speakAurelius(dialogueText);
+}
+break;
     }
 
   }
@@ -1047,15 +1270,23 @@ function checkEntryTitleClick() {
 //mousepress functions
 function mousePressed() {
   let centering = windowWidth - 100;
+if (scene === 0 && !musicStarted && decayMusic) {
+  userStartAudio();
+  decayMusic.setVolume(0);
+  decayMusic.loop();
+  musicStarted = true;
+  console.log("Background music started!");
+}
   if (showTextbox && textboxBounds) {
     let insideTextbox = //closes dialogue here
       mouseX > textboxBounds.x &&
       mouseX < textboxBounds.x + textboxBounds.w &&
       mouseY > textboxBounds.y &&
       mouseY < textboxBounds.y + textboxBounds.h;
-    if (!insideTextbox) {
-      showTextbox = false;
-    }
+  if (!insideTextbox) {
+  showTextbox = false;
+  aureliusVoice.cancel(); //stops speaking
+}
   }
   if (scene === 0) {
     //change scenes
@@ -1091,6 +1322,8 @@ function mousePressed() {
 //home button
   if (mouseX > 10 && mouseX < 130 && mouseY > 10 && mouseY < 65) {
     if (scene === 3) {
+      showTextbox = false;
+      aureliusVoice.cancel();
       if (sanity >= 70) {scene = 4;
       }
       else if (sanity >= 40) {scene = 5;
@@ -1135,9 +1368,11 @@ function mousePressed() {
           "Hello! I am Aurelius AI, this site's personal assistant. I'll help you in summarizing all this long text. Of course, you could read it yourself, too.";
         activeEntry = -1;
         showTextbox = true;
+        speakAurelius(dialogueText);
       }
       else {
         showTextbox = false;
+        aureliusVoice.cancel();
       }
       return;
     }
@@ -1195,7 +1430,7 @@ function newEntryPage() {
   textSize(17);
   textStyle("normal");
   text(
-    "I've decided to close the site, and get rid of Aurelius. It was really getting to my head. I think I'll keep this up for whoever is still reading.",
+    "I've decided to close the site, and get rid of Aurelius. On my site, at least. It's a start. I think he was really getting to my head. I'll keep this up for whoever is still reading.",
     textX,
     textY + 55,
     550,
