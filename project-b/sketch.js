@@ -833,7 +833,7 @@ function aboutPage(corrupted = false) {
   textAlign(LEFT, TOP);
   text(
     corrupted
-      ? "He's gone"
+      ? "He is gone. This was your fault."
       : "My name is Hayao. I was an artist. I began this website as a passion project to document the deterioration as the internet as we know as it continues getting taken over by AI bots and android activity. They're calling it the Dead Internet. Nothing on here is human anymore. I needed to leave an archive of human creations on the web. If not for the humans reading this, then at least for myself.",
     startX + authorW + gap,
     authorY,
