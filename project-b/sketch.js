@@ -80,24 +80,19 @@ function setup() {
   loadAureliusCorrImage();
   loadPresidentCorrImage();
   loadAIImages();
-  loadBackgroundMusic();
+ loadBackgroundMusic().catch((error) => {
+  console.error("Could not load background music:", error);
+}); //please work please work please work
 }
 
 //music
 function loadBackgroundMusic() {
-  return new Promise((resolve, reject) => {
-    loadSound(
-      "final-assets/liminal.wav",
-      (sound) => {
-        decayMusic = sound;
-        console.log("Background music loaded!");
-        resolve(sound);
-      },
-      (error) => {
-        console.error("Could not load background music:", error);
-        reject(error);
-      }
-    );
+  console.log("Attempting to load background music...");
+
+  return loadSound("final-assets/liminal.wav").then((sound) => {
+    decayMusic = sound;
+    console.log("Background music loaded!");
+    return sound;
   });
 }
 //load images p2
@@ -1272,8 +1267,9 @@ function mousePressed() {
   let centering = windowWidth - 100;
 if (scene === 0 && !musicStarted && decayMusic) {
   userStartAudio();
-  decayMusic.setVolume(0);
-  decayMusic.loop();
+  decayMusic.amp(0);
+  decayMusic.loop(true);
+  decayMusic.play();
   musicStarted = true;
   console.log("Background music started!");
 }
