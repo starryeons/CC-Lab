@@ -43,6 +43,11 @@ let authorCorrImage;
 let aureliusCorrImage;
 let presidentCorrImage;
 let aurelius;
+let authorJumpscareActive = false;
+let authorJumpscareTriggered = false;
+let authorJumpscareStart = 0;
+let authorJumpscareDuration = 600;
+let authorJumpscareSound;
 
 //ai dialogues
 let entryDialogues = [
@@ -83,6 +88,9 @@ function setup() {
  loadBackgroundMusic().catch((error) => {
   console.error("Could not load background music:", error);
 }); //please work please work please work
+  loadJumpscareSound().catch((error) => {
+  console.error("Could not load jumpscare sound:", error);
+});
 }
 
 //music
@@ -277,6 +285,13 @@ function loadEntryImages() {
     console.log("Entry images loaded!");
   });
 }
+function loadJumpscareSound() {
+  return loadSound("final-assets/jumpscare.wav").then((sound) => {
+    authorJumpscareSound = sound;
+    console.log("Jumpscare sound loaded!");
+    return sound;
+  });
+}
 
 function speakAurelius(text) {
   if (aureliusTransformed) {
@@ -444,6 +459,9 @@ function draw() {
    drawSanityBar();
   drawAtmosphere();
   updateMusic();
+  if (scene === 9) {
+  drawAuthorJumpscare();
+}
 }
 
 //background details
@@ -1309,10 +1327,25 @@ if (scene === 0 && !musicStarted && decayMusic) {
     if (dist(mouseX, mouseY, windowWidth - centering, pos + 100) < 65) {
       scene = 8;
     }
-    else if (dist(mouseX, mouseY, windowWidth / 2, pos + 100) < 65) {
-      scene = 9;
-      newsScroll = 0;
-    }
+  else if (dist(mouseX, mouseY, windowWidth / 2, pos + 100) < 65) {
+  scene = 9;
+  newsScroll = 0;
+
+if (!authorJumpscareTriggered) {
+  authorJumpscareActive = true;
+  authorJumpscareTriggered = true;
+  authorJumpscareStart = millis();
+
+if (authorJumpscareSound) {
+  userStartAudio();
+  authorJumpscareSound.amp(1);
+  authorJumpscareSound.play();
+  console.log("Jumpscare sound playing!");
+} else {
+  console.log("Jumpscare sound is not loaded yet!");
+}
+}
+  }
     return;
   }
 //home button
@@ -1374,6 +1407,38 @@ if (scene === 0 && !musicStarted && decayMusic) {
     }
     checkEntryTitleClick();
   }
+}
+
+function drawAuthorJumpscare() {
+  if (!authorJumpscareActive) return;
+  let elapsed = millis() - authorJumpscareStart;
+  if (elapsed > authorJumpscareDuration) {
+    authorJumpscareActive = false;
+    return;
+  }
+  if (frameCount % 4 < 2) {
+    background(204, 0, 0);
+  }
+  if (authorCorrImage) {
+    push();
+    imageMode(CENTER);
+    let shakeX = random(-8, 8);
+    let shakeY = random(-8, 8);
+    image(
+      authorCorrImage,
+      windowWidth / 2 + shakeX,
+      windowHeight / 2 + shakeY,
+      windowWidth * 0.65,
+      windowHeight * 0.85
+    );
+    pop();
+  }
+  fill(255);
+  textFont("Courier New");
+  textStyle("bold");
+  textSize(30);
+  textAlign(CENTER, CENTER);
+  text("OUR BRAINS ARE ROTTING", windowWidth / 2, windowHeight - 60);
 }
 
 //ending scenes
